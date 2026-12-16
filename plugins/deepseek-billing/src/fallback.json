@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-15T23:20:51.719Z",
+  "models": [
+    {
+      "id": "deepseek-flash",
+      "version": "DeepSeek-V4.1-Flash-1214",
+      "prices": {
+        "USD": {
+          "offPeak": {
+            "cacheHit": 0.003,
+            "cacheMiss": 0.15,
+            "output": 0.6
+          },
+          "peak": {
+            "cacheHit": 0.006,
+            "cacheMiss": 0.3,
+            "output": 1.2
+          }
+        },
+        "CNY": {
+          "offPeak": {
+            "cacheHit": 0.02,
+            "cacheMiss": 1,
+            "output": 4
+          },
+          "peak": {
+            "cacheHit": 0.04,
+            "cacheMiss": 2,
+            "output": 8
+          }
+        }
+      }
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "version": "DeepSeek-V4-Pro-0813",
+      "prices": {
+        "USD": {
+          "offPeak": {
+            "cacheHit": 0.022,
+            "cacheMiss": 0.66,
+            "output": 1.98
+          },
+          "peak": {
+            "cacheHit": 0.044,
+            "cacheMiss": 1.32,
+            "output": 3.96
+          }
+        },
+        "CNY": {
+          "offPeak": {
+            "cacheHit": 0.15,
+            "cacheMiss": 4.5,
+            "output": 13.5
+          },
+          "peak": {
+            "cacheHit": 0.3,
+            "cacheMiss": 9,
+            "output": 27
+          }
+        }
+      }
+    }
+  ],
+  "schedule": {
+    "timezone": "Asia/Shanghai",
+    "weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "windows": [
+      [
+        540,
+        720
+      ],
+      [
+        840,
+        1080
+      ]
+    ]
+  },
+  "aliases": {
+    "deepseek-v4-flash": "deepseek-flash",
+    "deepseek-v4-flash-vision-exp": "deepseek-flash"
+  }
+}

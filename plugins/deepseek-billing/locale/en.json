@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DeepSeek billing",
+    "description": "Shows peak and off-peak billing status and your signed-in account balance beneath the composer, with official model prices and a 24-hour horizon in the detail panel. Requires a signed-in DeepSeek account for the balance.",
+    "detail": "docs/DETAIL.md"
+  }
+}

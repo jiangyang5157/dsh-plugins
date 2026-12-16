@@ -1,0 +1,53 @@
+name: Release billing plugin
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: billing-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.3.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test:market
+      - run: pnpm billing:artifact
+      - run: pnpm billing:pack
+      - name: Publish the package
+        run: pnpm --filter @jiangyang5157/dsh-deepseek-billing publish --access public --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Generate the market index
+        run: pnpm market:index
+        env:
+          MARKET_INDEX_URL: https://jiangyang5157.github.io/dsh-plugins/index.json
+      - name: Validate the market index
+        run: pnpm market:validate
+        env:
+          MARKET_INDEX_URL: https://jiangyang5157.github.io/dsh-plugins/index.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: market
+      - uses: actions/deploy-pages@v4
+        id: deployment

@@ -1,0 +1,76 @@
+{
+  "name": "@jiangyang5157/dsh-deepseek-billing",
+  "version": "0.1.0",
+  "description": "DeepSeek billing row with peak/off-peak status and signed-in account balance; official prices in the detail panel.",
+  "license": "MIT",
+  "author": "jiangyang5157",
+  "homepage": "https://github.com/jiangyang5157/dsh-plugins#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jiangyang5157/dsh-plugins.git",
+    "directory": "plugins/deepseek-billing"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "deepseek",
+    "pricing",
+    "balance",
+    "billing",
+    "off-peak"
+  ],
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "locale",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.3.0-rc.2"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsx --test tests/*.test.ts",
+    "fallback": "tsx scripts/update-fallback.ts",
+    "check:live": "tsx scripts/check-source.ts",
+    "check:artifact": "node scripts/check-artifact.mjs",
+    "pack:check": "pnpm build && npm pack --dry-run",
+    "prepack": "pnpm build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

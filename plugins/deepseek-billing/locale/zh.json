@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DeepSeek 计费",
+    "description": "在输入框下方显示高峰与空闲时段和已登录账号余额；官方模型价格与 24 小时时段详情在展开面板中。余额需要先登录 DeepSeek 账号。",
+    "detail": "docs/DETAIL.md"
+  }
+}

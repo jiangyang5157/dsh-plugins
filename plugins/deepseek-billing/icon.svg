@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="DeepSeek billing">
+  <circle cx="18" cy="18" r="11.8" fill="none" stroke="#5269B2" stroke-width="2.2"/>
+  <path d="M18 18V6.2A11.8 11.8 0 0 1 29.8 18Z" fill="#7189DF"/>
+  <path d="M18 18L12.4 23.4" fill="none" stroke="#5269B2" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="18" cy="18" r="2.1" fill="#D79A45"/>
+</svg>

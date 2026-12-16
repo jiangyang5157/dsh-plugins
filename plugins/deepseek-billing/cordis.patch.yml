@@ -1,0 +1,4 @@
+- insert:
+    - id: deepseek-billing
+      name: '@jiangyang5157/dsh-deepseek-billing'
+      config: {}
