@@ -20,8 +20,9 @@ function isString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0
 }
 
-function isNullableNumber(value: unknown): value is number | null {
-  return value === null || (typeof value === 'number' && Number.isFinite(value))
+function isNullableTimestamp(value: unknown): value is number | null {
+  return value === null ||
+    (typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 8.64e15)
 }
 
 function isNonNegativeNumber(value: unknown): value is number {
@@ -72,7 +73,7 @@ function isSchedule(value: unknown): value is BillingSchedule {
 
 function isStatus(value: unknown): value is SourceStatus {
   if (!isRecord(value)) return false
-  if (!isNullableNumber(value.verifiedAt) || !isNullableNumber(value.checkedAt)) return false
+  if (!isNullableTimestamp(value.verifiedAt) || !isNullableTimestamp(value.checkedAt)) return false
   if (value.error === null) return true
   return typeof value.error === 'string' && (ERROR_CODES as readonly string[]).includes(value.error)
 }
@@ -104,5 +105,5 @@ export function isBillingDto(value: unknown): value is BillingDto {
     isNonNegativeNumber(value.ttlMs) &&
     value.ttlMs > 0 &&
     typeof value.refreshing === 'boolean' &&
-    isNullableNumber(value.bundledAt)
+    isNullableTimestamp(value.bundledAt)
 }

@@ -54,6 +54,9 @@ test('rejects payloads that would break render-time assumptions', () => {
     dto => { dto.aliases[''] = 'deepseek-flash' },
     dto => { dto.models[0]!.prices = { USD: { offPeak: { cacheHit: 0.1, cacheMiss: 0.2, output: 0.3 } } } as never },
     dto => { (dto as { schemaVersion: number }).schemaVersion = 2 },
+    dto => { dto.currencySources.USD.status.verifiedAt = 1e300 },
+    dto => { dto.currencySources.USD.status.checkedAt = 1e300 },
+    dto => { (dto as { bundledAt: number | null }).bundledAt = 1e300 },
   ]
   for (const [index, mutate] of cases.entries()) {
     const dto = validDto()

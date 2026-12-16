@@ -4,6 +4,8 @@ import { parsePricingMarkdown, type ParsedPage } from './parse.ts'
 
 const MAX_SOURCE_BYTES = 512 * 1024
 const REQUEST_TIMEOUT_MS = 8_000
+const MAX_REDIRECTS = 5
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 
 export class SourceFetchError extends Error {
   readonly code: SourceErrorCode
@@ -65,6 +67,51 @@ async function readLimitedText(response: Response, maxBytes: number): Promise<st
   return Buffer.concat(chunks).toString('utf8')
 }
 
+interface FetchedPage {
+  response: Response
+  url: string
+}
+
+async function fetchOfficialPage(
+  initialUrl: string,
+  headers: Record<string, string>,
+  fetchImpl: typeof fetch,
+  signal: AbortSignal,
+): Promise<FetchedPage> {
+  let current = initialUrl
+  for (let redirects = 0; ; redirects += 1) {
+    if (!isOfficialSource(current)) {
+      throw new SourceFetchError('network', 'Pricing source is not an official api-docs.deepseek.com URL')
+    }
+    const response = await fetchImpl(current, {
+      method: 'GET',
+      headers,
+      redirect: 'manual',
+      signal,
+    })
+    if (!REDIRECT_STATUSES.has(response.status)) return { response, url: current }
+
+    const location = response.headers.get('location')
+    await response.body?.cancel()
+    if (location === null || location.trim() === '') {
+      throw new SourceFetchError('http', `Pricing source redirected without a location (HTTP ${response.status})`)
+    }
+    if (redirects >= MAX_REDIRECTS) {
+      throw new SourceFetchError('network', 'Pricing source redirected too many times')
+    }
+    let next: URL
+    try {
+      next = new URL(location, current)
+    } catch {
+      throw new SourceFetchError('network', 'Pricing source returned an invalid redirect location')
+    }
+    if (!isOfficialSource(next.href)) {
+      throw new SourceFetchError('network', 'Pricing source redirected away from api-docs.deepseek.com')
+    }
+    current = next.href
+  }
+}
+
 function classifyFetchFailure(error: unknown): SourceFetchError {
   if (error instanceof SourceFetchError) return error
   return new SourceFetchError('network', error instanceof Error ? error.message : String(error))
@@ -94,12 +141,7 @@ export async function fetchPricingPage(
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
 
   try {
-    const response = await (options.fetchImpl ?? fetch)(url, {
-      method: 'GET',
-      headers,
-      redirect: 'follow',
-      signal: controller.signal,
-    })
+    const { response } = await fetchOfficialPage(url, headers, options.fetchImpl ?? fetch, controller.signal)
 
     if (response.status === 304) {
       return {
@@ -110,9 +152,6 @@ export async function fetchPricingPage(
     }
     if (!response.ok) {
       throw new SourceFetchError('http', `Pricing source returned HTTP ${response.status}`)
-    }
-    if (!isOfficialSource(response.url || url)) {
-      throw new SourceFetchError('network', 'Pricing source redirected away from api-docs.deepseek.com')
     }
     const text = await readLimitedText(response, MAX_SOURCE_BYTES)
     let page: ParsedPage

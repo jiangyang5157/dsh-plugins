@@ -14,6 +14,11 @@ const requiredFiles = [
   'locale/en.json',
   'locale/zh.json',
   'docs/DETAIL.md',
+  'docs/DETAIL.zh.md',
+  'docs/REFERENCE.md',
+  'docs/DEVELOPMENT.md',
+  'docs/preview.en.webp',
+  'docs/preview.zh.webp',
   'icon.svg',
   'README.md',
 ]
@@ -78,11 +83,24 @@ const clientExports = registration.factory((id) => {
 assert.equal(typeof clientExports.apply, 'function')
 assert.deepEqual([...clientExports.inject], ['slots', 'locale'])
 
+const detailByLocale = {
+  en: 'docs/DETAIL.md',
+  zh: 'docs/DETAIL.zh.md',
+}
 for (const locale of ['en', 'zh']) {
   const metadata = JSON.parse(await readFile(path.join(root, 'locale', `${locale}.json`), 'utf8'))
   assert.ok(typeof metadata.meta?.title === 'string' && metadata.meta.title.length > 0)
   assert.ok(typeof metadata.meta?.description === 'string' && metadata.meta.description.length > 0)
-  assert.equal(metadata.meta?.detail, 'docs/DETAIL.md')
+  assert.equal(metadata.meta?.detail, detailByLocale[locale])
+  const detailPath = path.join(root, metadata.meta.detail)
+  const detail = await readFile(detailPath, 'utf8')
+  const images = [...detail.matchAll(/!\[([^\]]*)\]\(([^)]+)\)/gu)]
+  assert.equal(images.length, 1, `${locale} detail document must contain one feature image`)
+  assert.ok(images[0][1].trim().length > 0, `${locale} feature image needs alt text`)
+  const imagePath = path.resolve(path.dirname(detailPath), images[0][2])
+  assert.ok(imagePath.startsWith(`${root}${path.sep}`), `${locale} feature image must stay inside the package`)
+  await access(imagePath)
+  assert.equal(path.extname(imagePath), '.webp')
 }
 
 console.log(`Artifact checks passed for ${manifest.name}@${manifest.version}`)

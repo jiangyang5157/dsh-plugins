@@ -163,7 +163,6 @@ export class BillingStore {
     this.detachListeners()
     this.clearTickTimer()
     this.cancelPriceFollowUp()
-    this.stopAccountWatch()
   }
 
   dispose(): void {
@@ -182,15 +181,17 @@ export class BillingStore {
   }
 
   setCurrency(currency: Currency): void {
-    if (this.disposed || !isSupportedCurrency(currency) || this.snapshot.currency === currency) return
+    if (this.disposed || !isSupportedCurrency(currency)) return
+    const changed = this.snapshot.currency !== currency
     this.currencyChosenByUser = true
     persistCurrency(currency)
-    this.patch({ currency })
+    if (changed) this.patch({ currency })
   }
 
   /** Attach the account remote offered by a permission-gated child injection. */
   attachAccount(remote: AccountRemote): void {
     if (this.disposed || this.account === remote) return
+    if (this.account !== null) this.stopAccountWatch()
     this.account = remote
     this.accountGeneration += 1
     this.accountNeedsRefresh = true
@@ -204,8 +205,8 @@ export class BillingStore {
       wallets: [],
       accountUpdatedAt: null,
     })
-    if (this.retained === 0) return
     this.startAccountWatch()
+    if (this.retained === 0) return
     if (!this.balanceInFlight) void this.requestBalance({ manual: true })
   }
 
@@ -484,10 +485,33 @@ export class BillingStore {
 
   private startAccountWatch(): void {
     const remote = this.account
-    if (remote?.watch === undefined || this.accountWatch !== null || this.disposed || this.retained === 0) return
+    if (remote?.watch === undefined || this.accountWatch !== null || this.disposed) return
     const controller = new AbortController()
     this.accountWatch = controller
     void this.runAccountWatch(remote, controller)
+  }
+
+  /**
+   * The cached wallet belongs to the stream that produced it. A reconnect can
+   * follow a credential change, so discard it and read the accepted account
+   * again instead of continuing to show the previous account's balance.
+   */
+  private resyncAccountAfterWatchReconnect(): void {
+    if (this.disposed || this.account === null) return
+    this.accountGeneration += 1
+    this.accountNeedsRefresh = true
+    this.balanceFailures = 0
+    this.nextBalanceRequestAt = 0
+    this.patch({
+      accountState: 'loading',
+      wallets: [],
+      accountError: false,
+      accountUpdatedAt: null,
+    })
+    if (this.retained > 0 && !this.balanceInFlight) {
+      this.accountNeedsRefresh = false
+      void this.requestBalance({ manual: true })
+    }
   }
 
   private stopAccountWatch(): void {
@@ -501,7 +525,9 @@ export class BillingStore {
     const watch = remote.watch
     if (watch === undefined) return
     let retry = ACCOUNT_WATCH_RETRY_MIN_MS
+    let connected = false
     while (!controller.signal.aborted && this.account === remote && !this.disposed) {
+      if (connected) this.resyncAccountAfterWatchReconnect()
       try {
         for await (const update of watch.call(remote, controller.signal)) {
           if (controller.signal.aborted) break
@@ -511,6 +537,7 @@ export class BillingStore {
       } catch {
         // A closed carrier is retried with bounded backoff below.
       }
+      connected = true
       if (controller.signal.aborted || this.account !== remote || this.disposed) break
       await abortableDelay(controller.signal, retry)
       retry = Math.min(ACCOUNT_WATCH_RETRY_MAX_MS, retry * 2)
@@ -542,7 +569,7 @@ export class BillingStore {
       accountError: false,
       accountUpdatedAt: null,
     })
-    if (!this.balanceInFlight) {
+    if (!this.balanceInFlight && this.retained > 0) {
       this.accountNeedsRefresh = false
       void this.requestBalance({ manual: true })
     }

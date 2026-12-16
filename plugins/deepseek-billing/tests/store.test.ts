@@ -79,3 +79,45 @@ test('starts with the bundled snapshot, refreshes, revalidates, and retains last
     globalThis.fetch = originalFetch
   }
 })
+
+test('refuses a schedule when one language page is newer than the other', async () => {
+  const originalFetch = globalThis.fetch
+  let phase: 'old' | 'new' = 'old'
+  const changedEnglish = english
+    .replace('01:00 - 04:00 and 06:00 - 10:00 UTC', '02:00 - 05:00 and 06:00 - 10:00 UTC')
+    .replace('| $0.003 |', '| $0.004 |')
+
+  globalThis.fetch = async (input, init = {}) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    const headers = (init.headers ?? {}) as Record<string, string>
+    assert.ok(headers.accept !== undefined)
+    if (phase === 'new' && url.includes('/zh-cn/')) {
+      return new Response(null, { status: 304, headers: { etag: '"zh"' } })
+    }
+    const body = url.includes('/zh-cn/') ? chinese : phase === 'new' ? changedEnglish : english
+    return new Response(body, {
+      status: 200,
+      headers: { etag: url.includes('/zh-cn/') ? '"zh"' : '"usd"' },
+    })
+  }
+
+  const store = new BillingStore()
+  try {
+    assert.equal(store.requestRefresh({ force: true }), true)
+    await waitFor(() => !store.getDto().refreshing)
+    assert.deepEqual(store.getDto().schedule.windows, [[540, 720], [840, 1080]])
+    assert.equal(store.getDto().models[0]?.prices.USD?.offPeak.cacheHit, 0.003)
+
+    phase = 'new'
+    assert.equal(store.requestRefresh({ force: true }), true)
+    await waitFor(() => !store.getDto().refreshing)
+    const after = store.getDto()
+    assert.deepEqual(after.schedule.windows, [[540, 720], [840, 1080]])
+    assert.equal(after.models[0]?.prices.USD?.offPeak.cacheHit, 0.003)
+    assert.equal(after.currencySources.USD.status.error, 'format')
+    assert.equal(after.currencySources.CNY.status.error, 'format')
+  } finally {
+    store.dispose()
+    globalThis.fetch = originalFetch
+  }
+})

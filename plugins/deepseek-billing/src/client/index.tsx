@@ -1,6 +1,8 @@
 import * as React from 'react'
 import {
+  BALANCE_REFRESH_MS,
   OFFICIAL_PROVIDER_IDS,
+  PRICE_TTL_MS,
 } from '../shared/constants.ts'
 import {
   DAY_MINUTES,
@@ -182,16 +184,16 @@ function formatRemaining(milliseconds: number, t: Translator): string {
 }
 
 function dayTag(day: BeijingDayInfo, t: Translator): { label: string; tone?: ChipTone } {
+  if (!day.holidayCoverage) return { label: t('day.uncovered'), tone: 'warn' }
   if (day.kind === 'weekend') return { label: t('day.weekend'), tone: 'accent' }
   if (day.kind === 'holiday') return { label: t('day.holiday'), tone: 'accent' }
-  if (!day.holidayCoverage) return { label: t('day.uncovered'), tone: 'warn' }
   return { label: t('day.weekday') }
 }
 
 function dayHint(day: BeijingDayInfo, t: Translator): { text: string; warn: boolean } | null {
+  if (!day.holidayCoverage) return { text: t('period.uncoveredHint'), warn: true }
   if (day.kind === 'weekend') return { text: t('day.weekendHint'), warn: false }
   if (day.kind === 'holiday') return { text: t('day.holidayHint'), warn: false }
-  if (!day.holidayCoverage) return { text: t('period.uncoveredHint'), warn: true }
   return null
 }
 
@@ -445,11 +447,11 @@ function WalletBlock({
           )
         : null}
       <div className="dsb-walletLegend">
-        <span className="dsb-legendItem">
+        <span className="dsb-legendItem" data-kind="toppedUp">
           <span className="dsb-swatch" data-kind="toppedUp" aria-hidden="true" />
           {t('balance.toppedUp')} {toppedUpText}
         </span>
-        <span className="dsb-legendItem">
+        <span className="dsb-legendItem" data-kind="granted">
           <span className="dsb-swatch" data-kind="granted" aria-hidden="true" />
           {t('balance.granted')} {grantedText}
         </span>
@@ -629,6 +631,12 @@ function BillingDock({
     }
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+      const active = document.activeElement
+      const inside = active !== null && (
+        panelRef.current?.contains(active) === true ||
+        rootRef.current?.contains(active) === true
+      )
+      if (!inside) return
       event.preventDefault()
       event.stopPropagation()
       closePanel(true)
@@ -651,6 +659,15 @@ function BillingDock({
     ? snapshot.currency
     : availableCurrencies[0] ?? snapshot.currency
   const schedule = pricing?.schedule
+  const peakWindows = React.useMemo(() => {
+    if (schedule === undefined) return ''
+    const windows = schedule.windows.map(([from, to]) => `${minuteLabel(from)}–${minuteLabel(to)}`)
+    if (windows.length <= 1) return windows[0] ?? ''
+    if (activeLocale.startsWith('zh')) return windows.join('、')
+    return `${windows.slice(0, -1).join(', ')} and ${windows[windows.length - 1]}`
+  }, [schedule, activeLocale])
+  const priceTtlHours = Math.round((pricing?.ttlMs ?? PRICE_TTL_MS) / 3_600_000)
+  const balanceRefreshMinutes = Math.round(BALANCE_REFRESH_MS / 60_000)
   const periodView: PeriodState | null = React.useMemo(
     () => schedule === undefined ? null : periodState(snapshot.now, schedule),
     [schedule, snapshot.now],
@@ -915,7 +932,7 @@ function BillingDock({
                     </p>
                     )
                   : null}
-                <p className="dsb-rule">{t('period.rule')}</p>
+                <p className="dsb-rule">{t('period.rule', { windows: peakWindows })}</p>
               </div>
               )
             : null}
@@ -1065,7 +1082,12 @@ function BillingDock({
             : null}
 
           <footer className="dsb-footer">
-            <span className="dsb-cadence">{t('fresh.cadence')}</span>
+            <span className="dsb-cadence">
+              {t('fresh.cadence', {
+                priceHours: String(priceTtlHours),
+                balanceMinutes: String(balanceRefreshMinutes),
+              })}
+            </span>
           </footer>
         </div>
       </Portal>
@@ -1126,6 +1148,9 @@ function BillingDock({
               <span className={`dsb-balance${pillView.balanceStale ? ' dsb-stale' : ''}`}>
                 <span className="dsb-balanceLabel">{t('balance.titleShort')}</span>
                 <span className="dsb-balanceValue">{pillView.balanceText}</span>
+                {pillView.balanceStale
+                  ? <span className="dsb-freshFlag">{t('fresh.staleShort')}</span>
+                  : null}
               </span>
             </>
             )

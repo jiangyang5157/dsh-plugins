@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "DeepSeek billing",
-    "description": "Shows peak and off-peak billing status and your signed-in account balance beneath the composer, with official model prices and a 24-hour horizon in the detail panel. Requires a signed-in DeepSeek account for the balance.",
+    "description": "See at a glance whether DeepSeek is in peak or off-peak pricing, when the next switch happens, and your signed-in DeepSeek account balance, in one compact row below the composer. Click the row for official per-model cache-hit, cache-miss and output prices, the full 24-hour Beijing-time price horizon, and your topped-up vs granted balance. The row works without an account; the balance requires signing in under Settings → Account (no API key is requested).",
     "detail": "docs/DETAIL.md"
   }
 }

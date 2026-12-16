@@ -19,10 +19,16 @@ test('formats sub-cent unit prices without rounding them to zero', () => {
 
 test('formats wallet balances with cents, grouping, and a sub-cent marker', () => {
   assert.equal(formatBalance(41.76, 'USD', 'en'), '$41.76')
+  assert.equal(formatBalance(2.30, 'USD', 'en'), '$2.30')
+  assert.equal(formatBalance(4.35, 'USD', 'en'), '$4.35')
+  assert.equal(formatBalance(9.95, 'USD', 'en'), '$9.95')
+  assert.equal(formatBalance(298.40, 'CNY', 'zh'), '¥298.40')
+  assert.equal(formatBalance(2.30 + 15.75, 'USD', 'en'), '$18.05')
   assert.equal(formatBalance(1234.567, 'USD', 'en'), '$1,234.56')
   assert.equal(formatBalance(0, 'CNY', 'zh'), '¥0.00')
   assert.equal(formatBalance(0.001, 'CNY', 'zh'), '<¥0.01')
   assert.equal(truncateToCents(1.239), 1.23)
+  assert.equal(truncateToCents(1.23999999999), 1.23)
 })
 
 test('splits durations for localized countdown composition', () => {
@@ -57,4 +63,6 @@ test('formats relative verification age and includes the year in absolute times'
   assert.equal(formatAge(now - 5 * 60_000, now, 'zh'), '5分钟前')
   assert.equal(formatAge(now, now, 'en'), 'now')
   assert.equal(formatDateTime(Date.UTC(2026, 6, 1, 12), 'en').includes('2026'), true)
+  assert.equal(formatAge(1e300, now, 'en'), '—')
+  assert.equal(formatDateTime(1e300, 'en'), '—')
 })

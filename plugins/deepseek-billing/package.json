@@ -1,7 +1,7 @@
 {
   "name": "@jiangyang5157/dsh-deepseek-billing",
-  "version": "0.1.0",
-  "description": "DeepSeek billing row with peak/off-peak status and signed-in account balance; official prices in the detail panel.",
+  "version": "0.1.1",
+  "description": "See peak/off-peak pricing, the next switch, and your signed-in DeepSeek account balance beneath the composer, with official model prices and a 24-hour horizon in one click.",
   "license": "MIT",
   "author": "jiangyang5157",
   "homepage": "https://github.com/jiangyang5157/dsh-plugins#readme",

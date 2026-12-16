@@ -8,6 +8,7 @@ export const DOCK_CSS = String.raw`
   font-family: inherit;
   font-size: calc(var(--dsh-content-font-size-secondary, 13px) - 1px);
   line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
+  --dsb-accent-color: var(--dsw-alias-chart-messages, #4d93f8);
 }
 .dsb-root *,
 .dsb-panel,
@@ -192,6 +193,7 @@ export const DOCK_CSS = String.raw`
   line-height: 18px;
   cursor: default;
   animation: dsb-panel-in 140ms ease-out;
+  --dsb-accent-color: var(--dsw-alias-chart-messages, #4d93f8);
   --dsb-mode-color: var(--dsw-alias-brand-primary);
   --dsb-fresh-color: var(--dsw-alias-label-secondary);
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
@@ -255,7 +257,7 @@ export const DOCK_CSS = String.raw`
   --dsb-fresh-color: var(--dsw-alias-state-success-primary);
 }
 .dsb-freshness[data-tone='updating'] {
-  --dsb-fresh-color: var(--dsw-alias-brand-primary);
+  --dsb-fresh-color: var(--dsb-accent-color);
 }
 .dsb-freshness[data-tone='bundled'],
 .dsb-freshness[data-tone='stale'] {
@@ -502,8 +504,8 @@ export const DOCK_CSS = String.raw`
   white-space: nowrap;
 }
 .dsb-chip[data-tone='accent'] {
-  color: var(--dsw-alias-brand-primary);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent);
+  color: var(--dsb-accent-color);
+  background: color-mix(in srgb, var(--dsb-accent-color) 11%, transparent);
 }
 .dsb-chip[data-tone='success'] {
   color: var(--dsw-alias-state-success-primary);
@@ -653,8 +655,8 @@ export const DOCK_CSS = String.raw`
   margin-top: 4px;
   padding: 0 5px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent);
-  color: var(--dsw-alias-brand-primary);
+  background: color-mix(in srgb, var(--dsb-accent-color) 11%, transparent);
+  color: var(--dsb-accent-color);
   font-size: 10px;
   line-height: 16px;
   white-space: nowrap;
@@ -717,10 +719,10 @@ export const DOCK_CSS = String.raw`
   gap: 1px;
 }
 .dsb-walletTopped {
-  background: var(--dsw-alias-chart-system, var(--dsw-alias-brand-primary));
+  background: var(--dsw-alias-chart-messages, var(--dsb-accent-color));
 }
 .dsb-walletGranted {
-  background: var(--dsw-alias-chart-messages, var(--dsw-alias-state-success-primary));
+  background: var(--dsw-alias-state-success-primary, #22c55e);
 }
 .dsb-walletLegend {
   display: flex;
@@ -737,6 +739,12 @@ export const DOCK_CSS = String.raw`
   align-items: center;
   gap: 5px;
 }
+.dsb-legendItem[data-kind='toppedUp'] {
+  color: var(--dsb-accent-color);
+}
+.dsb-legendItem[data-kind='granted'] {
+  color: var(--dsw-alias-state-success-primary, #22c55e);
+}
 .dsb-swatch {
   display: inline-block;
   width: 6px;
@@ -745,10 +753,10 @@ export const DOCK_CSS = String.raw`
   flex: none;
 }
 .dsb-swatch[data-kind='toppedUp'] {
-  background: var(--dsw-alias-chart-system, var(--dsw-alias-brand-primary));
+  background: var(--dsw-alias-chart-messages, var(--dsb-accent-color));
 }
 .dsb-swatch[data-kind='granted'] {
-  background: var(--dsw-alias-chart-messages, var(--dsw-alias-state-success-primary));
+  background: var(--dsw-alias-state-success-primary, #22c55e);
 }
 .dsb-stateCard {
   display: flex;
@@ -792,7 +800,7 @@ export const DOCK_CSS = String.raw`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--dsw-alias-brand-primary);
+  color: var(--dsb-accent-color);
   font-size: 11px;
   line-height: 16px;
   text-decoration: none;
@@ -802,7 +810,7 @@ export const DOCK_CSS = String.raw`
   text-decoration: underline;
 }
 .dsb-sourceLink:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline: 2px solid var(--dsb-accent-color);
   outline-offset: 2px;
   border-radius: 3px;
 }

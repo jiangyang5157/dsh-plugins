@@ -62,3 +62,31 @@ test('fails closed on an unreadable price table or missing schedule', () => {
   assert.throws(() => parsePricingMarkdown(english.replace(/\(2\) Off-peak[^\n]+/, ''), 'USD'), /Peak-hours footnote/)
   assert.throws(() => parsePricingMarkdown(english.replace('Monday through Friday', 'every day'), 'USD'), /Weekday range/)
 })
+
+test('fails closed on empty or symbol-only price cells', () => {
+  assert.throws(
+    () => parsePricingMarkdown(english.replace('| $0.003 |', '|  |'), 'USD'),
+    /Unparseable price/,
+  )
+  assert.throws(
+    () => parsePricingMarkdown(english.replace('| $0.003 |', '| $ |'), 'USD'),
+    /Unparseable price/,
+  )
+})
+
+test('handles explicit UTC+8 footnotes without shifting the times again', () => {
+  const shifted = english.replace(
+    '01:00 - 04:00 and 06:00 - 10:00 UTC',
+    '09:00 - 12:00 and 14:00 - 18:00 UTC+8',
+  )
+  const page = parsePricingMarkdown(shifted, 'USD')
+  assert.deepEqual(page.schedule.windows, [[9 * 60, 12 * 60], [14 * 60, 18 * 60]])
+})
+
+test('rejects a footnote that mixes UTC and Beijing time', () => {
+  const mixed = english.replace(
+    '01:00 - 04:00 and 06:00 - 10:00 UTC',
+    '01:00 - 04:00 and 06:00 - 10:00 UTC, 09:00 - 12:00 and 14:00 - 18:00 Beijing time',
+  )
+  assert.throws(() => parsePricingMarkdown(mixed, 'USD'), /mixed/)
+})

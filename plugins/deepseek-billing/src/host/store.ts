@@ -78,6 +78,7 @@ function sourceError(error: unknown): SourceFetchError {
 export class BillingStore {
   private readonly sources: Record<Currency, SourceEntry>
   private readonly bundledAt: number | null
+  private schedule: BillingSchedule
   private nextCheckAt = 0
   private failures = 0
   private lastManualStartAt = 0
@@ -102,6 +103,7 @@ export class BillingStore {
     }
     const capturedAt = Date.parse(fallback.capturedAt)
     this.bundledAt = Number.isFinite(capturedAt) ? capturedAt : null
+    this.schedule = fallback.schedule
   }
 
   getDto(): BillingDto {
@@ -114,7 +116,7 @@ export class BillingStore {
     return {
       schemaVersion: 1,
       models: mergeModels(pages),
-      schedule: this.pickSchedule(),
+      schedule: this.schedule,
       aliases: mergeAliases(pages),
       currencySources: {
         USD: { link: SOURCE_PAGE_URLS.USD, status: { ...usd.status } },
@@ -159,25 +161,37 @@ export class BillingStore {
     this.abortController?.abort()
   }
 
-  private pickSchedule(): BillingSchedule {
-    const choose = (): BillingSchedule | null => {
-      const candidates = [this.sources.CNY, this.sources.USD]
-        .filter(entry => entry.page !== null)
-        .sort((left, right) => {
-          const leftAt = left.status.verifiedAt ?? -1
-          const rightAt = right.status.verifiedAt ?? -1
-          return rightAt - leftAt
-        })
-      return candidates[0]?.page?.schedule ?? null
-    }
-    return choose() ?? fallback.schedule
-  }
-
   private async runRefresh(signal: AbortSignal): Promise<void> {
     const outcomes = await Promise.all(CURRENCIES.map(currency => this.refreshSource(currency, signal)))
     if (this.disposed) return
 
     const now = Date.now()
+    const candidateSchedules = outcomes.flatMap(outcome => {
+      const entry = this.sources[outcome.currency]
+      const page = outcome.error !== undefined || outcome.result === undefined
+        ? entry.page
+        : outcome.result.kind === 'updated'
+          ? outcome.result.page
+          : entry.page
+      return page === null ? [] : [page.schedule]
+    })
+    const firstSchedule = candidateSchedules[0]
+    const scheduleMismatch = firstSchedule !== undefined &&
+      candidateSchedules.some(schedule => JSON.stringify(schedule) !== JSON.stringify(firstSchedule))
+    if (scheduleMismatch) {
+      for (const currency of CURRENCIES) {
+        const entry = this.sources[currency]
+        entry.status = {
+          verifiedAt: entry.status.verifiedAt,
+          checkedAt: now,
+          error: 'format',
+        }
+      }
+      this.failures += 1
+      this.nextCheckAt = now + retryDelay(this.failures)
+      return
+    }
+
     let anyFailure = false
     for (const outcome of outcomes) {
       const entry = this.sources[outcome.currency]
@@ -221,6 +235,7 @@ export class BillingStore {
       entry.status = { verifiedAt: now, checkedAt: now, error: null }
     }
 
+    if (firstSchedule !== undefined) this.schedule = firstSchedule
     this.failures = anyFailure ? this.failures + 1 : 0
     this.nextCheckAt = now + (anyFailure ? retryDelay(this.failures) : PRICE_TTL_MS)
   }

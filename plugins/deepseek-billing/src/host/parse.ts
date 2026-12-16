@@ -66,6 +66,9 @@ function parsePrice(raw: string): number {
     .replace(/元/g, '')
     .replace(/USD|CNY/gi, '')
     .trim()
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(cleaned)) {
+    throw new Error(`Unparseable price: ${JSON.stringify(raw)}`)
+  }
   const value = Number(cleaned)
   if (!Number.isFinite(value) || value < 0) {
     throw new Error(`Unparseable price: ${JSON.stringify(raw)}`)
@@ -208,9 +211,14 @@ function parseSchedule(lines: string[]): BillingSchedule {
     throw new Error('Weekday range in the peak-hours footnote was not recognized')
   }
 
-  const utc = /\bUTC\b/i.test(footnote)
-  const beijing = /北京时间/.test(footnote)
-  if (!utc && !beijing) {
+  const beijing = /北京时间|Beijing\s+time/i.test(footnote)
+  const utcOffset8 = /\bUTC\s*\+\s*0?8(?::?0{2})?\b/i.test(footnote)
+  const bareUtc = /\bUTC\b(?!\s*[+-])/i.test(footnote)
+  if ((beijing || utcOffset8) && bareUtc) {
+    throw new Error('Timezone declarations in the peak-hours footnote are mixed')
+  }
+  const utc = bareUtc
+  if (!utc && !beijing && !utcOffset8) {
     throw new Error('Timezone in the peak-hours footnote was not recognized')
   }
 

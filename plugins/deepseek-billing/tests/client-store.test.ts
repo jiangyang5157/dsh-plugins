@@ -6,6 +6,7 @@ import { BillingStore, type BillingStoreSnapshot } from '../src/client/store.ts'
 interface StoreInternals {
   patch(patch: Partial<BillingStoreSnapshot>): void
   consumeAccountUpdate(update: AccountUpdate): void
+  retained: number
 }
 
 const wallet: WalletGroup = { currency: 'USD', toppedUp: 41.76, granted: 0, total: 41.76 }
@@ -30,6 +31,7 @@ function storeWithReadyBalance(remote: AccountRemote): { store: BillingStore; in
     wallets: [wallet],
     accountUpdatedAt: 1_234,
   })
+  internals.retained = 1
   return { store, internals }
 }
 
@@ -75,4 +77,47 @@ test('detaching the optional account clears its wallet and availability', () => 
   assert.equal(store.getSnapshot().accountAvailable, false)
   assert.equal(store.getSnapshot().accountState, 'unavailable')
   assert.deepEqual(store.getSnapshot().wallets, [])
+})
+
+test('explicitly choosing the auto-selected currency pins it', () => {
+  const store = new BillingStore({
+    locale: { getSnapshot: () => ({ active: 'zh' }) },
+  })
+  const internals = store as unknown as {
+    autoCurrency(wallets: WalletGroup[]): string | null
+  }
+  assert.equal(store.getSnapshot().currency, 'CNY')
+  store.setCurrency('CNY')
+  assert.equal(internals.autoCurrency([wallet]), null)
+})
+
+test('starts the account watch before a dock is retained', async () => {
+  const store = new BillingStore({
+    locale: { getSnapshot: () => ({ active: 'en' }) },
+  })
+  let watches = 0
+  const remote: AccountRemote = {
+    async getState() {
+      return { ok: true, value: { status: 'credential-stored' } }
+    },
+    async getBalance() {
+      return { ok: true, value: null }
+    },
+    watch(signal) {
+      watches += 1
+      return (async function* (): AsyncIterable<AccountUpdate> {
+        yield { type: 'snapshot', state: { status: 'credential-stored' } }
+        await new Promise<void>(resolve => {
+          if (signal.aborted) resolve()
+          else signal.addEventListener('abort', () => resolve(), { once: true })
+        })
+      })()
+    },
+  }
+
+  store.attachAccount(remote)
+  await new Promise(resolve => setTimeout(resolve, 0))
+  assert.equal(watches, 1)
+  store.detachAccount()
+  await new Promise(resolve => setTimeout(resolve, 0))
 })

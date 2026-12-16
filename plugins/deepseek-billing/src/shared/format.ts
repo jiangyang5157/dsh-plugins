@@ -24,7 +24,14 @@ export function formatPrice(value: number, currency: Currency, locale: string): 
 
 /** Truncate to cents, matching the Platform account presentation. */
 export function truncateToCents(value: number): number {
-  return Math.trunc((value + Number.EPSILON) * 100) / 100
+  if (!Number.isFinite(value)) return value
+  const scaled = value * 100
+  const nearest = Math.round(scaled)
+  // Correct representation error from decimal strings and sums without
+  // changing genuine sub-cent values (for example 1.239 must stay 1.23).
+  const tolerance = Number.EPSILON * Math.max(1, Math.abs(scaled)) * 8
+  const cents = Math.abs(scaled - nearest) <= tolerance ? nearest : Math.trunc(scaled)
+  return cents / 100
 }
 
 /**
@@ -67,6 +74,7 @@ export function durationParts(milliseconds: number): DurationParts {
 }
 
 export function formatClock(instant: number, locale: string): string {
+  if (!Number.isFinite(instant) || Math.abs(instant) > 8.64e15) return '—'
   return new Intl.DateTimeFormat(intlLocale(locale), {
     hour: '2-digit',
     minute: '2-digit',
@@ -74,6 +82,7 @@ export function formatClock(instant: number, locale: string): string {
 }
 
 export function formatDateTime(instant: number, locale: string): string {
+  if (!Number.isFinite(instant) || Math.abs(instant) > 8.64e15) return '—'
   return new Intl.DateTimeFormat(intlLocale(locale), {
     year: 'numeric',
     month: 'short',
@@ -89,6 +98,9 @@ export function formatDateTime(instant: number, locale: string): string {
  * snapshots behind a yearless local clock time.
  */
 export function formatAge(earlier: number, now: number, locale: string): string {
+  if (!Number.isFinite(earlier) || !Number.isFinite(now) || Math.abs(earlier) > 8.64e15 || Math.abs(now) > 8.64e15) {
+    return '—'
+  }
   const formatter = new Intl.RelativeTimeFormat(intlLocale(locale), { numeric: 'auto' })
   const elapsed = Math.max(0, now - earlier)
 
