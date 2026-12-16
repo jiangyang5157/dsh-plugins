@@ -8,7 +8,9 @@ repository shares development tooling, not runtime plugin rows.
 
 ## Plugins
 
-### [DeepSeek billing](plugins/deepseek-billing)
+### [DeepSeek billing](plugins/deepseek-billing/README.md)
+
+[Plugin README](plugins/deepseek-billing/README.md) · [npm package](https://www.npmjs.com/package/@jiangyang5157/dsh-deepseek-billing) · [Market index](https://jiangyang5157.github.io/dsh-plugins/index.json)
 
 `@jiangyang5157/dsh-deepseek-billing` adds an auto-refreshing DeepSeek billing
 row beneath the composer for peak/off-peak status and account balance, with a
@@ -29,7 +31,8 @@ pnpm billing:pack
 ```
 
 Install a built plugin directory into a dedicated test profile, never the
-`desktop` profile. See the plugin README for its data sources and limits.
+`desktop` profile. See the [plugin README](plugins/deepseek-billing/README.md)
+for its data sources and limits.
 
 ## Layout
 

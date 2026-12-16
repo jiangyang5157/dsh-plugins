@@ -1,6 +1,6 @@
 {
   "name": "@jiangyang5157/dsh-deepseek-billing",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "See peak/off-peak pricing, the next switch, and your signed-in DeepSeek account balance beneath the composer, with official model prices and a 24-hour horizon in one click.",
   "license": "MIT",
   "author": "jiangyang5157",
