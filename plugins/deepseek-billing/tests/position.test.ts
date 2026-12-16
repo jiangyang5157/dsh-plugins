@@ -8,7 +8,7 @@ test('sits above the trigger when the viewport has room', () => {
   assert.equal(position.left, 360)
   assert.equal(position.bottom, 148)
   assert.equal(position.width, 408)
-  assert.equal(position.maxHeight, 560)
+  assert.equal(position.maxHeight, 720)
   assert.equal(position.top, undefined)
 })
 

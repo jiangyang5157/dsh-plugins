@@ -24,7 +24,7 @@ export interface PanelPosition {
 const MARGIN = 12
 const GAP = 8
 const MAX_WIDTH = 408
-const MAX_HEIGHT = 560
+const MAX_HEIGHT = 720
 const PREFERRED_ABOVE = 260
 
 function clamp(value: number, minimum: number, maximum: number): number {
