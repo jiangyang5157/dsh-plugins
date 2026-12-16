@@ -2,6 +2,11 @@ name: Release billing plugin
 
 on:
   workflow_dispatch:
+    inputs:
+      skip_publish:
+        description: Skip npm publication and only regenerate and deploy the market index
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,7 +39,25 @@ jobs:
       - run: pnpm billing:artifact
       - run: pnpm billing:pack
       - name: Publish the package
+        if: ${{ inputs.skip_publish != true }}
         run: pnpm --filter @jiangyang5157/dsh-deepseek-billing publish --access public --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Wait for the published version on npm
+        if: ${{ inputs.skip_publish != true }}
+        shell: bash
+        run: |
+          version="$(node -p "require('./plugins/deepseek-billing/package.json').version")"
+          for attempt in $(seq 1 36); do
+            if npm view "@jiangyang5157/dsh-deepseek-billing@${version}" version >/dev/null 2>&1; then
+              echo "@jiangyang5157/dsh-deepseek-billing@${version} is available on npm"
+              exit 0
+            fi
+            echo "Waiting for @jiangyang5157/dsh-deepseek-billing@${version} on npm (${attempt}/36)"
+            sleep 10
+          done
+          echo "Timed out waiting for @jiangyang5157/dsh-deepseek-billing@${version} on npm" >&2
+          exit 1
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Generate the market index

@@ -5,3 +5,4 @@ dist/
 coverage/
 *.tgz
 *.log
+market/index.json

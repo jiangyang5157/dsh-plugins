@@ -51,6 +51,13 @@ Bump the package version, commit the change, and manually dispatch the
 `NPM_TOKEN` repository secret, generates and validates the market index, and
 deploys it through GitHub Pages. The Pages source must use GitHub Actions.
 
+The first publication of a new package can take a few minutes to become
+available on npm; npm may briefly show a `0.0.0-stage` placeholder while it is
+processed. The release workflow waits for the exact published version before
+generating the index. If publication succeeds but a later step fails, dispatch
+the workflow again with `skip_publish` enabled to regenerate and deploy the
+market index without publishing the version again.
+
 ```bash
 pnpm market:index
 pnpm market:validate
